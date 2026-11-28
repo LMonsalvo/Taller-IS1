@@ -3,6 +3,7 @@ import os
 from flask import Flask
 
 from app.blueprints.health import health_bp
+from app.blueprints.preguntas import preguntas_blueprint
 from app.extensions import db, migrate
 
 
@@ -19,5 +20,7 @@ def create_app() -> Flask:
     from models import pregunta, respuesta, usuario  # noqa: F401
 
     app.register_blueprint(health_bp)
+    app.register_blueprint(preguntas_blueprint)
 
     return app
+    
