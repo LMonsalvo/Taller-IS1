@@ -1,3 +1,4 @@
+import os
 from app import create_app
 from app.extensions import db
 from models.pregunta import Pregunta
@@ -16,6 +17,7 @@ def test_health_endpoint():
 
 
 def test_modelos_basicos():
+    os.environ["DATABASE_URL"] = "sqlite:///:memory:"
     app = create_app()
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
 
@@ -54,4 +56,38 @@ def test_modelos_basicos():
         assert respuesta.esAceptada is True
         assert guardada is not None
         assert guardada.titulo == "Titulo de prueba"
+        db.drop_all()
+        db.session.remove()
+
+def test_crear_pregunta_endpoint():
+    os.environ["DATABASE_URL"] = "sqlite:///:memory:"
+    app = create_app()
+    app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///:memory:"
+    client = app.test_client()
+
+    with app.app_context():
+        db.create_all()
+
+        # Pruebo crear una pregunta por POST 
+        respuesta_post = client.post(
+            "/preguntas",
+            json={
+                "titulo": "Duda de SQLAlchemy",
+                "texto": "Como funciona db.session.commit()?",
+                "fechaDePublicacion": "2026-11-27",
+                "categoria": "Backend",
+            },
+        )
+        assert respuesta_post.status_code == 201
+        datos_creados = respuesta_post.get_json()
+        assert datos_creados["titulo"] == "Duda de SQLAlchemy"
+
+        # Pruebo listar todaas las preguntas por GET
+        respuesta_get = client.get("/preguntas")
+        assert respuesta_get.status_code == 200
+        lista_preguntas = respuesta_get.get_json()
+        assert len(lista_preguntas) == 1
+        assert lista_preguntas[0]["titulo"] == "Duda de SQLAlchemy"
+
+        db.drop_all()
         db.session.remove()
